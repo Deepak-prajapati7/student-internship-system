@@ -34,13 +34,25 @@ app.use(
   })
 );
 
-// CORS
-app.use(
+// Serve built frontend SPA static assets before API CORS/rate-limiters
+const frontendDist = path.resolve(__dirname, "../../frontend/dist");
+if (fs.existsSync(frontendDist)) {
+  app.use(express.static(frontendDist));
+}
+
+// CORS for API routes (allows configured FRONTEND_URL, localhost in dev, and same-origin requests)
+app.use("/api", (req, res, next) => {
+  const host = req.get("host");
+  const sameOriginHttp = host ? `http://${host}` : "";
+  const sameOriginHttps = host ? `https://${host}` : "";
+
   cors({
     origin: (origin, callback) => {
       if (
         !origin ||
         origin === env.FRONTEND_URL ||
+        origin === sameOriginHttp ||
+        origin === sameOriginHttps ||
         (env.NODE_ENV !== "production" &&
           /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin))
       ) {
@@ -50,18 +62,18 @@ app.use(
       }
     },
     credentials: true,
-  })
-);
+  })(req, res, next);
+});
 
 // Body parsing with size limits
 app.use(express.json({ limit: "10kb" }));
 app.use(express.urlencoded({ extended: true, limit: "10kb" }));
 app.use(cookieParser());
 
-// Rate limiting
-app.use(generalLimiter);
+// Rate limiting on API routes
+app.use("/api", generalLimiter);
 
-// Routes
+// API Routes
 app.use("/api/auth", authLimiter, authRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/applications", applicationRoutes);
@@ -70,12 +82,12 @@ app.use("/api/progress-logs", progressRoutes);
 app.use("/api/audit-logs", auditRoutes);
 
 // Health check
-app.get("/health", (_req, res) => res.json({ status: "ok", timestamp: new Date().toISOString() }));
+app.get("/health", (_req, res) =>
+  res.json({ status: "ok", timestamp: new Date().toISOString() })
+);
 
-// Serve built frontend SPA when available (e.g., Render single-service deployment)
-const frontendDist = path.resolve(__dirname, "../../frontend/dist");
+// SPA fallback for client-side routes
 if (fs.existsSync(frontendDist)) {
-  app.use(express.static(frontendDist));
   app.get("/{*splat}", (_req, res) => {
     res.sendFile(path.join(frontendDist, "index.html"));
   });
