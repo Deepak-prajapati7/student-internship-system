@@ -1,0 +1,16 @@
+{
+  "name": "internflow-monorepo",
+  "version": "2.0.0",
+  "private": true,
+  "description": "InternFlow — Smart Internship & Placement Management System",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "dev:backend": "npm --prefix backend run dev",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "build": "npm --prefix backend install --include=dev && npm --prefix frontend install --include=dev && npm --prefix backend run build && npm --prefix frontend run build",
+    "start": "npm --prefix backend run start",
+    "typecheck": "npm --prefix backend run typecheck && npm --prefix frontend run typecheck",
+    "lint": "npm --prefix frontend run lint",
+    "seed": "node database/seeds/seed.js"
+  }
+}
