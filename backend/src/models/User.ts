@@ -37,7 +37,6 @@ const userSchema = new Schema<IUser>(
   { timestamps: true, toJSON: { virtuals: true }, toObject: { virtuals: true } }
 );
 
-userSchema.index({ email: 1 }, { unique: true });
 userSchema.index({ role: 1, status: 1 });
 userSchema.index({ student_id: 1 }, { unique: true, sparse: true });
 userSchema.index({ employee_id: 1 }, { unique: true, sparse: true });
